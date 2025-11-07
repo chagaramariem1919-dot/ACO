@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimisation TSP - Algorithme ACO</title>
+<style>
+  :root {
+    --primary: #e67e22;
+    --secondary: #f39c12;
+    --accent: #e74c3c;
+    --success: #27ae60;
+    --warning: #f39c12;
+    --ant: #e74c3c;
+    --elite: #e67e22;
+    --background: #f5f7fa;
+    --panel: #ffffff;
+    --text: #2c3e50;
+    --border: #dce1e8;
+  }
+  
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  
+  .header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 20px;
+    background: var(--panel);
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border);
+  }
+  
+  .header h1 {
+    color: var(--primary);
+    font-size: 2.2rem;
+    margin-bottom: 10px;
+  }
+  
+  .container {
+    display: flex;
+    gap: 25px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+  
+  .canvas-panel {
+    flex: 2;
+    background: var(--panel);
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .canvas-panel h2 {
+    margin-bottom: 15px;
+    color: var(--primary);
+    font-size: 1.5rem;
+  }
+  
+  canvas {
+    width: 100%;
+    flex: 1;
+    display: block;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border);
+  }
+  
+  .control-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    min-width: 350px;
+  }
+  
+  .panel {
+    background: var(--panel);
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border);
+  }
+  
+  .panel h3 {
+    margin-bottom: 15px;
+    color: var(--primary);
+    font-size: 1.3rem;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  
+  .solution-display {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-family: monospace;
+    font-size: 1.1rem;
+    border: 1px solid var(--border);
+  }
+  
+  .distance {
+    font-weight: bold;
+    color: var(--success);
+    font-size: 1.2rem;
+    margin-top: 10px;
+    text-align: center;
+    padding: 8px;
+    background: #f0f9f4;
+    border-radius: 6px;
+  }
+  
+  .input-group {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+  }
+  
+  .input-group label {
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  
+  input[type="number"] {
+    width: 80px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--text);
+    text-align: center;
+    font-size: 1rem;
+  }
+  
+  .btn {
+    padding: 14px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  }
+  
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  .btn-start {
+    background: var(--success);
+    color: white;
+  }
+  
+  .btn-start:hover {
+    background: #219653;
+  }
+  
+  .btn-pause {
+    background: var(--warning);
+    color: white;
+  }
+  
+  .btn-pause:hover {
+    background: #e67e22;
+  }
+  
+  .btn-reset {
+    background: var(--accent);
+    color: white;
+  }
+  
+  .btn-reset:hover {
+    background: #c0392b;
+  }
+  
+  .btn-group {
+    display: flex;
+    gap: 15px;
+    margin-top: 15px;
+  }
+  
+  .btn-group .btn {
+    flex: 1;
+  }
+  
+  #populationInfo {
+    max-height: 150px;
+    overflow-y: auto;
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 8px;
+    margin-top: 10px;
+    border: 1px solid var(--border);
+  }
+  
+  .population-item {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    background: #e8f4fd;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    border-left: 4px solid var(--ant);
+    font-family: monospace;
+    transition: all 0.3s ease;
+  }
+  
+  .population-item.elite {
+    background: #fff9e6;
+    border-left-color: var(--elite);
+  }
+  
+  .population-item.improved {
+    background: #f0f9f4;
+    border-left-color: var(--success);
+  }
+  
+  .iteration-info {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border);
+  }
+  
+  .progress-container {
+    margin-top: 15px;
+    height: 10px;
+    background: #e9ecef;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--ant), var(--elite));
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 15px;
+    font-size: 0.9rem;
+    flex-wrap: wrap;
+  }
+  
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  
+  .legend-color {
+    width: 15px;
+    height: 15px;
+    border-radius: 3px;
+  }
+  
+  .current-legend {
+    background: var(--ant);
+  }
+  
+  .best-legend {
+    background: var(--success);
+  }
+  
+  .min-distance {
+    text-align: center;
+    margin-top: 15px;
+    padding: 10px;
+    background: #fff9e6;
+    border-radius: 8px;
+    font-weight: bold;
+    color: var(--warning);
+    border: 1px solid #ffeaa7;
+  }
+  
+  .diversity-gauge {
+    height: 20px;
+    background: linear-gradient(90deg, #e74c3c, #f39c12, #3498db);
+    border-radius: 10px;
+    margin: 10px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .diversity-indicator {
+    position: absolute;
+    top: 0;
+    width: 3px;
+    height: 100%;
+    background: #2c3e50;
+    transform: translateX(-50%);
+  }
+  
+  .diversity-rate {
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text);
+    margin-top: 5px;
+  }
+  
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  
+  .stat-item {
+    background: #f8f9fa;
+    padding: 8px;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+  
+  .stat-value {
+    font-weight: bold;
+    color: var(--primary);
+  }
+  
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .container {
+      flex-direction: column;
+    }
+    
+    .canvas-panel {
+      min-height: 500px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Optimisation TSP - Algorithme ACO (Ant Colony Optimization)</h1>
+  <p>Algorithme ACO avec phéromones pour trouver le chemin optimal</p>
+</div>
+
+<div class="container">
+  <div class="canvas-panel">
+    <h2>Visualisation du Parcours</h2>
+    <canvas id="tspCanvas"></canvas>
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-color current-legend"></div>
+        <span>Meilleure Fourmi Actuelle</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color best-legend"></div>
+        <span>Meilleure Solution Globale</span>
+      </div>
+    </div>
+    <div class="min-distance" id="minDistanceDisplay" style="display: none;">
+      Distance minimale trouvée: <span id="minDistanceValue">0</span>
+    </div>
+  </div>
+  
+  <div class="control-panel">
+    <div class="panel">
+      <h3>Paramètres de l'Algorithme ACO</h3>
+      <div class="input-group">
+        <label for="cityCount">Nombre de villes:</label>
+        <input type="number" id="cityCount" value="15" min="5" max="50">
+      </div>
+      <div class="input-group">
+        <label for="antCount">Nombre de fourmis:</label>
+        <input type="number" id="antCount" value="20" min="10" max="100">
+      </div>
+      <div class="input-group">
+        <label for="maxIterations">Itérations maximum:</label>
+        <input type="number" id="maxIterations" value="1000" min="100" max="10000">
+      </div>
+      <div class="input-group">
+        <label for="alpha">Influence phéromones (α):</label>
+        <input type="number" id="alpha" value="1.0" min="0.1" max="5.0" step="0.1">
+      </div>
+      <div class="input-group">
+        <label for="beta">Influence heuristique (β):</label>
+        <input type="number" id="beta" value="5.0" min="0.1" max="10.0" step="0.1">
+      </div>
+      <div class="input-group">
+        <label for="evaporation">Taux évaporation (ρ):</label>
+        <input type="number" id="evaporation" value="0.5" min="0.1" max="0.9" step="0.05">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Meilleure Fourmi Actuelle</h3>
+      <div class="solution-display" id="currentSol">[ ]</div>
+      <div class="distance">Distance: <span id="currentDist">0</span></div>
+    </div>
+
+    <div class="panel">
+      <h3>Meilleure Solution Globale</h3>
+      <div class="solution-display" id="bestSol">[ ]</div>
+      <div class="distance">Distance: <span id="bestDist">0</span></div>
+    </div>
+
+    <div class="panel">
+      <h3>État de l'Algorithme ACO</h3>
+      <div class="diversity-gauge">
+        <div class="diversity-indicator" id="diversityIndicator" style="left: 50%;"></div>
+      </div>
+      <div class="diversity-rate">
+        Diversité de la colonie: <span id="diversityRate">0%</span>
+      </div>
+      <div class="stats">
+        <div class="stat-item">
+          Itération: <span class="stat-value" id="statIteration">0</span>/1000
+        </div>
+        <div class="stat-item">
+          Améliorations: <span class="stat-value" id="statImprovements">0</span>
+        </div>
+        <div class="stat-item">
+          Phéromones moyennes: <span class="stat-value" id="statPheromones">0</span>
+        </div>
+        <div class="stat-item">
+          Fourmis convergentes: <span class="stat-value" id="statConvergence">0</span>
+        </div>
+      </div>
+      <div id="populationInfo">
+        <div class="population-item">Prêt à démarrer - Algorithme ACO</div>
+      </div>
+      <div class="iteration-info">
+        <span>Itération: <span id="currentIteration">0</span>/<span id="maxIterationDisplay">1000</span></span>
+        <span>Diversité: <span id="currentDiversity">0</span>%</span>
+      </div>
+      <div class="progress-container">
+        <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-start" id="start">
+        Démarrer l'Optimisation
+      </button>
+      <button class="btn btn-pause" id="pause" style="display:none;">
+        Pause
+      </button>
+      <button class="btn btn-reset" id="reset">
+        Réinitialiser
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+let canvas = document.getElementById('tspCanvas');
+let ctx = canvas.getContext('2d');
+
+// Variables de l'algorithme ACO
+let cities = [];
+let ants = [];
+let pheromones = [];
+let globalBestPath = [];
+let globalBestDistance = Infinity;
+
+// Paramètres de l'algorithme ACO
+let antCount = 20;
+let maxIterations = 1000;
+let alpha = 1.0;  // Influence des phéromones
+let beta = 5.0;   // Influence de l'information heuristique
+let evaporationRate = 0.5;  // Taux d'évaporation des phéromones
+let Q = 100;      // Constante pour le dépôt de phéromones
+
+// État de l'exécution
+let currentIteration = 0;
+let isRunning = false;
+let animationId;
+
+// Statistiques
+let improvements = 0;
+let colonyDiversity = 0;
+let averagePheromone = 0;
+let convergenceCount = 0;
+
+// Initialisation
+function initialize() {
+  const cityCount = parseInt(document.getElementById('cityCount').value);
+  antCount = parseInt(document.getElementById('antCount').value);
+  maxIterations = parseInt(document.getElementById('maxIterations').value);
+  alpha = parseFloat(document.getElementById('alpha').value);
+  beta = parseFloat(document.getElementById('beta').value);
+  evaporationRate = parseFloat(document.getElementById('evaporation').value);
+  
+  cities = generateRandomCities(cityCount);
+  
+  // Initialiser la matrice de phéromones
+  initializePheromones(cityCount);
+  
+  // Générer la colonie de fourmis
+  ants = generateAnts(antCount, cityCount);
+  
+  // Réinitialiser les statistiques
+  currentIteration = 0;
+  improvements = 0;
+  colonyDiversity = calculateDiversity(ants.map(ant => ant.path));
+  averagePheromone = calculateAveragePheromone();
+  convergenceCount = 0;
+  
+  updateStats();
+  updateColonyInfo();
+  drawCities();
+  
+  document.getElementById('minDistanceDisplay').style.display = 'none';
+  document.getElementById('progressBar').style.width = '0%';
+}
+
+function generateRandomCities(count) {
+  const cities = [];
+  const padding = 50;
+  
+  for (let i = 0; i < count; i++) {
+    cities.push({
+      x: padding + Math.random() * (canvas.width - 2 * padding),
+      y: padding + Math.random() * (canvas.height - 2 * padding),
+      id: i
+    });
+  }
+  return cities;
+}
+
+function initializePheromones(cityCount) {
+  // Initialiser la matrice de phéromones avec une petite valeur
+  const initialPheromone = 1.0 / cityCount;
+  pheromones = [];
+  
+  for (let i = 0; i < cityCount; i++) {
+    pheromones[i] = [];
+    for (let j = 0; j < cityCount; j++) {
+      pheromones[i][j] = initialPheromone;
+    }
+  }
+}
+
+function generateAnts(count, cityCount) {
+  const antColony = [];
+  for (let i = 0; i < count; i++) {
+    antColony.push({
+      path: [],
+      visited: new Array(cityCount).fill(false),
+      distance: 0,
+      currentCity: -1
+    });
+  }
+  return antColony;
+}
+
+function resizeCanvas() {
+  canvas.width = canvas.parentElement.clientWidth;
+  canvas.height = canvas.parentElement.clientHeight - 100;
+  if (cities.length > 0) {
+    drawCities();
+  }
+}
+
+function calculateDistance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function calculateTotalDistance(path) {
+  let total = 0;
+  for (let i = 0; i < path.length - 1; i++) {
+    total += calculateDistance(cities[path[i]], cities[path[i + 1]]);
+  }
+  total += calculateDistance(cities[path[path.length - 1]], cities[path[0]]);
+  return total;
+}
+
+function runACO() {
+  if (!isRunning || currentIteration >= maxIterations) {
+    finishAlgorithm();
+    return;
+  }
+  
+  function runIteration() {
+    if (currentIteration >= maxIterations || !isRunning) {
+      finishAlgorithm();
+      return;
+    }
+    
+    currentIteration++;
+    
+    // Phase de construction des solutions
+    buildSolutions();
+    
+    // Phase de mise à jour des phéromones
+    updatePheromones();
+    
+    // Mettre à jour les statistiques
+    colonyDiversity = calculateDiversity(ants.map(ant => ant.path));
+    averagePheromone = calculateAveragePheromone();
+    
+    // Compter la convergence
+    convergenceCount = ants.filter(ant => 
+      ant.path.join(',') === globalBestPath.join(',')
+    ).length;
+    
+    // Mettre à jour l'interface
+    updateStats();
+    updateColonyInfo();
+    drawCities();
+    
+    // Mettre à jour l'affichage en temps réel
+    document.getElementById('currentIteration').textContent = currentIteration;
+    document.getElementById('currentDiversity').textContent = Math.round(colonyDiversity);
+    document.getElementById('diversityRate').textContent = Math.round(colonyDiversity) + '%';
+    
+    // Mettre à jour la jauge de diversité
+    document.getElementById('diversityIndicator').style.left = colonyDiversity + '%';
+    
+    // Mettre à jour la barre de progression
+    const iterationProgress = (currentIteration / maxIterations) * 100;
+    document.getElementById('progressBar').style.width = `${iterationProgress}%`;
+    
+    // Continuer l'exécution
+    if (isRunning && currentIteration < maxIterations) {
+      setTimeout(() => {
+        animationId = requestAnimationFrame(runIteration);
+      }, 50);
+    } else {
+      finishAlgorithm();
+    }
+  }
+  
+  runIteration();
+}
+
+function buildSolutions() {
+  const cityCount = cities.length;
+  
+  // Réinitialiser les fourmis
+  for (let ant of ants) {
+    ant.path = [];
+    ant.visited = new Array(cityCount).fill(false);
+    ant.distance = 0;
+    
+    // Choisir une ville de départ aléatoire
+    const startCity = Math.floor(Math.random() * cityCount);
+    ant.path.push(startCity);
+    ant.visited[startCity] = true;
+    ant.currentCity = startCity;
+  }
+  
+  // Construire le chemin pour chaque fourmi
+  for (let step = 1; step < cityCount; step++) {
+    for (let ant of ants) {
+      const nextCity = selectNextCity(ant);
+      ant.path.push(nextCity);
+      ant.visited[nextCity] = true;
+      ant.currentCity = nextCity;
+    }
+  }
+  
+  // Calculer les distances pour chaque fourmi
+  for (let ant of ants) {
+    ant.distance = calculateTotalDistance(ant.path);
+    
+    // Mettre à jour la meilleure solution globale
+    if (ant.distance < globalBestDistance) {
+      globalBestDistance = ant.distance;
+      globalBestPath = [...ant.path];
+      improvements++;
+    }
+  }
+}
+
+function selectNextCity(ant) {
+  const currentCity = ant.currentCity;
+  const unvisited = [];
+  
+  // Récupérer les villes non visitées
+  for (let i = 0; i < cities.length; i++) {
+    if (!ant.visited[i]) {
+      unvisited.push(i);
+    }
+  }
+  
+  // Si toutes les villes ont été visitées, retourner la première ville
+  if (unvisited.length === 0) {
+    return ant.path[0];
+  }
+  
+  // Calculer les probabilités pour chaque ville non visitée
+  const probabilities = [];
+  let total = 0;
+  
+  for (let city of unvisited) {
+    const pheromone = Math.pow(pheromones[currentCity][city], alpha);
+    const distance = calculateDistance(cities[currentCity], cities[city]);
+    const heuristic = Math.pow(1 / distance, beta);
+    const probability = pheromone * heuristic;
+    
+    probabilities.push(probability);
+    total += probability;
+  }
+  
+  // Normaliser les probabilités
+  for (let i = 0; i < probabilities.length; i++) {
+    probabilities[i] /= total;
+  }
+  
+  // Sélectionner une ville basée sur les probabilités
+  const random = Math.random();
+  let cumulative = 0;
+  
+  for (let i = 0; i < unvisited.length; i++) {
+    cumulative += probabilities[i];
+    if (random <= cumulative) {
+      return unvisited[i];
+    }
+  }
+  
+  // En cas d'erreur, retourner la dernière ville
+  return unvisited[unvisited.length - 1];
+}
+
+function updatePheromones() {
+  const cityCount = cities.length;
+  
+  // Évaporation des phéromones
+  for (let i = 0; i < cityCount; i++) {
+    for (let j = 0; j < cityCount; j++) {
+      pheromones[i][j] *= (1 - evaporationRate);
+    }
+  }
+  
+  // Dépôt de phéromones par les fourmis
+  for (let ant of ants) {
+    const deposit = Q / ant.distance;
+    
+    for (let i = 0; i < ant.path.length - 1; i++) {
+      const from = ant.path[i];
+      const to = ant.path[i + 1];
+      pheromones[from][to] += deposit;
+      pheromones[to][from] += deposit; // Symétrique pour TSP
+    }
+    
+    // Dépôt pour le retour à la ville de départ
+    const last = ant.path[ant.path.length - 1];
+    const first = ant.path[0];
+    pheromones[last][first] += deposit;
+    pheromones[first][last] += deposit;
+  }
+  
+  // Dépôt supplémentaire pour la meilleure solution globale (élitisme)
+  if (globalBestPath.length > 0) {
+    const eliteDeposit = Q / globalBestDistance;
+    
+    for (let i = 0; i < globalBestPath.length - 1; i++) {
+      const from = globalBestPath[i];
+      const to = globalBestPath[i + 1];
+      pheromones[from][to] += eliteDeposit;
+      pheromones[to][from] += eliteDeposit;
+    }
+    
+    const last = globalBestPath[globalBestPath.length - 1];
+    const first = globalBestPath[0];
+    pheromones[last][first] += eliteDeposit;
+    pheromones[first][last] += eliteDeposit;
+  }
+}
+
+function calculateDiversity(paths) {
+  const uniqueSolutions = new Set(paths.map(path => path.join(',')));
+  return (uniqueSolutions.size / paths.length) * 100;
+}
+
+function calculateAveragePheromone() {
+  let total = 0;
+  let count = 0;
+  
+  for (let i = 0; i < pheromones.length; i++) {
+    for (let j = 0; j < pheromones[i].length; j++) {
+      if (i !== j) {
+        total += pheromones[i][j];
+        count++;
+      }
+    }
+  }
+  
+  return count > 0 ? total / count : 0;
+}
+
+function drawCities() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  // Dessiner la meilleure solution globale en vert
+  if (globalBestPath.length > 0) {
+    ctx.beginPath();
+    ctx.moveTo(cities[globalBestPath[0]].x, cities[globalBestPath[0]].y);
+    for (let i = 1; i < globalBestPath.length; i++) {
+      ctx.lineTo(cities[globalBestPath[i]].x, cities[globalBestPath[i]].y);
+    }
+    ctx.lineTo(cities[globalBestPath[0]].x, cities[globalBestPath[0]].y);
+    ctx.strokeStyle = '#27ae60';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([5, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  
+  // Dessiner la meilleure fourmi actuelle en rouge
+  const bestAntIndex = getCurrentBestAntIndex();
+  if (bestAntIndex >= 0 && ants[bestAntIndex].path.length > 0) {
+    const currentBest = ants[bestAntIndex].path;
+    ctx.beginPath();
+    ctx.moveTo(cities[currentBest[0]].x, cities[currentBest[0]].y);
+    for (let i = 1; i < currentBest.length; i++) {
+      ctx.lineTo(cities[currentBest[i]].x, cities[currentBest[i]].y);
+    }
+    ctx.lineTo(cities[currentBest[0]].x, cities[currentBest[0]].y);
+    ctx.strokeStyle = '#e74c3c';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  
+  // Dessiner les villes
+  for (let c of cities) {
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#e67e22';
+    ctx.fill();
+    
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    
+    ctx.fillStyle = '#2c3e50';
+    ctx.font = 'bold 12px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(c.id, c.x, c.y);
+  }
+}
+
+function getCurrentBestAntIndex() {
+  let bestIndex = -1;
+  let bestDistance = Infinity;
+  
+  for (let i = 0; i < ants.length; i++) {
+    if (ants[i].distance < bestDistance) {
+      bestDistance = ants[i].distance;
+      bestIndex = i;
+    }
+  }
+  
+  return bestIndex;
+}
+
+function startAlgorithm() {
+  if (isRunning) return;
+  
+  isRunning = true;
+  document.getElementById('start').style.display = 'none';
+  document.getElementById('pause').style.display = 'flex';
+  document.getElementById('minDistanceDisplay').style.display = 'none';
+  
+  runACO();
+}
+
+function pauseAlgorithm() {
+  isRunning = false;
+  document.getElementById('start').style.display = 'flex';
+  document.getElementById('pause').style.display = 'none';
+  cancelAnimationFrame(animationId);
+}
+
+function finishAlgorithm() {
+  isRunning = false;
+  document.getElementById('start').style.display = 'flex';
+  document.getElementById('pause').style.display = 'none';
+  document.getElementById('minDistanceDisplay').style.display = 'block';
+  document.getElementById('minDistanceValue').textContent = globalBestDistance.toFixed(2);
+  
+  updateStats();
+  updateColonyInfo();
+  drawCities();
+  
+  const colonyInfo = document.getElementById('populationInfo');
+  const finalMessage = document.createElement('div');
+  finalMessage.className = 'population-item elite';
+  finalMessage.textContent = `✓ Optimisation terminée! ${currentIteration} itérations. Distance minimale: ${globalBestDistance.toFixed(2)}`;
+  colonyInfo.appendChild(finalMessage);
+  colonyInfo.scrollTop = colonyInfo.scrollHeight;
+}
+
+function updateStats() {
+  const bestAntIndex = getCurrentBestAntIndex();
+  const currentBestPath = bestAntIndex >= 0 ? ants[bestAntIndex].path : [];
+  const currentBestDistance = bestAntIndex >= 0 ? ants[bestAntIndex].distance : 0;
+  
+  document.getElementById('currentSol').textContent = '[' + currentBestPath.join(', ') + ']';
+  document.getElementById('currentDist').textContent = currentBestDistance.toFixed(2);
+  document.getElementById('bestSol').textContent = '[' + globalBestPath.join(', ') + ']';
+  document.getElementById('bestDist').textContent = globalBestDistance.toFixed(2);
+  
+  document.getElementById('statIteration').textContent = currentIteration;
+  document.getElementById('statImprovements').textContent = improvements;
+  document.getElementById('statPheromones').textContent = averagePheromone.toFixed(4);
+  document.getElementById('statConvergence').textContent = convergenceCount;
+  document.getElementById('maxIterationDisplay').textContent = maxIterations;
+}
+
+function updateColonyInfo() {
+  const el = document.getElementById('populationInfo');
+  
+  if (el.children.length > 5) {
+    el.removeChild(el.children[0]);
+  }
+  
+  if (currentIteration % 50 === 0 || currentIteration === maxIterations) {
+    const newItem = document.createElement('div');
+    newItem.className = 'population-item';
+    
+    const bestAntIndex = getCurrentBestAntIndex();
+    const currentBestDistance = bestAntIndex >= 0 ? 
+      ants[bestAntIndex].distance : 0;
+    
+    if (currentBestDistance === globalBestDistance) {
+      newItem.classList.add('improved');
+    }
+    
+    newItem.textContent = `Itér ${currentIteration}: Actuelle=${currentBestDistance.toFixed(1)} | Globale=${globalBestDistance.toFixed(1)} | Diversité=${Math.round(colonyDiversity)}%`;
+    
+    el.appendChild(newItem);
+    el.scrollTop = el.scrollHeight;
+  }
+}
+
+// Événements
+document.getElementById('start').addEventListener('click', startAlgorithm);
+document.getElementById('pause').addEventListener('click', pauseAlgorithm);
+document.getElementById('reset').addEventListener('click', function() {
+  pauseAlgorithm();
+  initialize();
+});
+
+document.getElementById('cityCount').addEventListener('change', function() {
+  if (!isRunning) initialize();
+});
+
+document.getElementById('antCount').addEventListener('change', function() {
+  antCount = parseInt(this.value);
+  if (!isRunning) initialize();
+});
+
+document.getElementById('maxIterations').addEventListener('change', function() {
+  maxIterations = parseInt(this.value);
+});
+
+document.getElementById('alpha').addEventListener('change', function() {
+  alpha = parseFloat(this.value);
+});
+
+document.getElementById('beta').addEventListener('change', function() {
+  beta = parseFloat(this.value);
+});
+
+document.getElementById('evaporation').addEventListener('change', function() {
+  evaporationRate = parseFloat(this.value);
+});
+
+// Initialisation
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+initialize();
+</script>
+
+</body>
+</html>
